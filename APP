@@ -1,0 +1,909 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>EXPE DZOE — Opérations</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Syne:wght@400;600;700;800&display=swap');
+
+  :root {
+    --bg: #0f0f0f;
+    --surface: #1a1a1a;
+    --surface2: #222222;
+    --border: #2e2e2e;
+    --accent: #e8f542;
+    --accent2: #42c8f5;
+    --danger: #f54242;
+    --success: #42f587;
+    --text: #f0f0e8;
+    --text2: #888880;
+    --font-head: 'Syne', sans-serif;
+    --font-mono: 'DM Mono', monospace;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--font-mono);
+    font-size: 14px;
+    min-height: 100vh;
+  }
+
+  /* ─── CONFIG PANEL ─── */
+  #config-panel {
+    position: fixed; inset: 0; z-index: 100;
+    background: var(--bg);
+    display: flex; align-items: center; justify-content: center;
+  }
+  .config-box {
+    width: 100%; max-width: 480px;
+    padding: 48px 40px;
+    border: 1px solid var(--border);
+    background: var(--surface);
+  }
+  .config-box h1 {
+    font-family: var(--font-head);
+    font-size: 28px; font-weight: 800;
+    letter-spacing: -0.5px;
+    margin-bottom: 6px;
+  }
+  .config-box .sub {
+    color: var(--text2); font-size: 12px;
+    margin-bottom: 36px;
+  }
+  .field-group { margin-bottom: 20px; }
+  .field-group label {
+    display: block; font-size: 11px;
+    color: var(--accent); letter-spacing: 1px;
+    text-transform: uppercase; margin-bottom: 8px;
+  }
+  .field-group input {
+    width: 100%; padding: 12px 14px;
+    background: var(--bg); border: 1px solid var(--border);
+    color: var(--text); font-family: var(--font-mono);
+    font-size: 13px; outline: none;
+    transition: border-color .2s;
+  }
+  .field-group input:focus { border-color: var(--accent); }
+  .btn-primary {
+    width: 100%; padding: 14px;
+    background: var(--accent); color: #0f0f0f;
+    font-family: var(--font-head); font-weight: 700;
+    font-size: 15px; letter-spacing: 0.5px;
+    border: none; cursor: pointer;
+    transition: opacity .15s;
+    margin-top: 8px;
+  }
+  .btn-primary:hover { opacity: .85; }
+  #config-error {
+    color: var(--danger); font-size: 12px;
+    margin-top: 12px; display: none;
+  }
+
+  /* ─── MAIN APP ─── */
+  #app { display: none; }
+
+  /* Header */
+  .header {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 20px 32px;
+    border-bottom: 1px solid var(--border);
+    position: sticky; top: 0; background: var(--bg); z-index: 10;
+  }
+  .header-left { display: flex; align-items: center; gap: 16px; }
+  .logo {
+    font-family: var(--font-head);
+    font-size: 18px; font-weight: 800;
+    letter-spacing: -0.3px;
+  }
+  .logo span { color: var(--accent); }
+  .mode-tabs { display: flex; gap: 2px; }
+  .tab {
+    padding: 8px 18px;
+    font-family: var(--font-mono); font-size: 12px;
+    cursor: pointer; border: 1px solid transparent;
+    background: none; color: var(--text2);
+    letter-spacing: 0.5px; transition: all .15s;
+  }
+  .tab.active {
+    background: var(--accent); color: #0f0f0f;
+    border-color: var(--accent);
+  }
+  .tab:not(.active):hover { border-color: var(--border); color: var(--text); }
+  .btn-config {
+    font-size: 11px; color: var(--text2);
+    cursor: pointer; background: none; border: none;
+    font-family: var(--font-mono); letter-spacing: 0.5px;
+    text-transform: uppercase; transition: color .15s;
+  }
+  .btn-config:hover { color: var(--text); }
+
+  /* ─── VUE ADMIN ─── */
+  #view-admin { padding: 32px; }
+  .admin-header {
+    display: flex; align-items: center; justify-content: space-between;
+    margin-bottom: 28px;
+  }
+  .admin-header h2 {
+    font-family: var(--font-head); font-size: 22px; font-weight: 700;
+  }
+  .admin-header .count {
+    font-size: 12px; color: var(--text2);
+    margin-top: 2px;
+  }
+  .btn-refresh {
+    padding: 9px 20px;
+    border: 1px solid var(--border);
+    background: none; color: var(--text);
+    font-family: var(--font-mono); font-size: 12px;
+    cursor: pointer; letter-spacing: 0.5px;
+    transition: all .15s;
+  }
+  .btn-refresh:hover { border-color: var(--accent2); color: var(--accent2); }
+
+  /* Filter bar */
+  .filter-bar {
+    display: flex; gap: 10px; margin-bottom: 20px;
+  }
+  .filter-bar input {
+    flex: 1; padding: 10px 14px;
+    background: var(--surface); border: 1px solid var(--border);
+    color: var(--text); font-family: var(--font-mono); font-size: 13px;
+    outline: none;
+  }
+  .filter-bar input:focus { border-color: var(--accent); }
+  .filter-bar select {
+    padding: 10px 14px;
+    background: var(--surface); border: 1px solid var(--border);
+    color: var(--text); font-family: var(--font-mono); font-size: 13px;
+    outline: none; cursor: pointer;
+  }
+
+  /* Grid opérations */
+  .ops-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(340px, 1fr));
+    gap: 16px;
+  }
+  .op-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    padding: 20px;
+    transition: border-color .2s;
+    position: relative;
+  }
+  .op-card:hover { border-color: #444; }
+  .op-card.has-result { border-left: 3px solid var(--success); }
+  .op-card .op-status {
+    position: absolute; top: 16px; right: 16px;
+    font-size: 10px; letter-spacing: 1px; text-transform: uppercase;
+    padding: 3px 8px;
+  }
+  .op-card .op-status.done { background: rgba(66,245,135,.12); color: var(--success); }
+  .op-card .op-status.pending { background: rgba(232,245,66,.1); color: var(--accent); }
+
+  .op-unite {
+    font-size: 10px; color: var(--accent2);
+    letter-spacing: 1.5px; text-transform: uppercase;
+    margin-bottom: 6px;
+  }
+  .op-nom {
+    font-family: var(--font-head);
+    font-size: 16px; font-weight: 700;
+    margin-bottom: 4px; line-height: 1.2;
+  }
+  .op-meta {
+    font-size: 11px; color: var(--text2);
+    margin-bottom: 14px; line-height: 1.8;
+  }
+  .op-meta span { color: var(--text); }
+
+  .op-actions {
+    display: flex; gap: 8px; margin-top: 14px;
+    padding-top: 14px;
+    border-top: 1px solid var(--border);
+  }
+  .btn-qr {
+    flex: 1; padding: 9px;
+    border: 1px solid var(--accent);
+    background: none; color: var(--accent);
+    font-family: var(--font-mono); font-size: 11px;
+    letter-spacing: 0.5px; cursor: pointer;
+    transition: all .15s;
+  }
+  .btn-qr:hover { background: var(--accent); color: #0f0f0f; }
+  .btn-print-qr {
+    padding: 9px 14px;
+    border: 1px solid var(--border);
+    background: none; color: var(--text2);
+    font-family: var(--font-mono); font-size: 11px;
+    cursor: pointer; transition: all .15s;
+  }
+  .btn-print-qr:hover { border-color: var(--text2); color: var(--text); }
+
+  /* Loading / empty states */
+  .loading-state, .empty-state {
+    text-align: center; padding: 80px 32px;
+    color: var(--text2); font-size: 13px;
+  }
+  .loading-state .spinner {
+    width: 32px; height: 32px;
+    border: 2px solid var(--border);
+    border-top-color: var(--accent);
+    border-radius: 50%;
+    animation: spin .7s linear infinite;
+    margin: 0 auto 16px;
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  /* ─── MODAL QR ─── */
+  .modal-overlay {
+    position: fixed; inset: 0; z-index: 50;
+    background: rgba(0,0,0,.85);
+    display: flex; align-items: center; justify-content: center;
+    opacity: 0; pointer-events: none; transition: opacity .2s;
+  }
+  .modal-overlay.open { opacity: 1; pointer-events: all; }
+  .modal-box {
+    background: var(--surface); border: 1px solid var(--border);
+    padding: 36px; max-width: 380px; width: 90%;
+    transform: translateY(12px); transition: transform .2s;
+    text-align: center;
+  }
+  .modal-overlay.open .modal-box { transform: translateY(0); }
+  .modal-box h3 {
+    font-family: var(--font-head); font-size: 18px; font-weight: 700;
+    margin-bottom: 4px;
+  }
+  .modal-box .modal-sub {
+    font-size: 11px; color: var(--text2); margin-bottom: 24px;
+  }
+  #qr-container { display: flex; justify-content: center; margin-bottom: 20px; }
+  #qr-container canvas, #qr-container img { border: 8px solid white; }
+  .modal-url {
+    font-size: 10px; color: var(--text2);
+    word-break: break-all; margin-bottom: 20px;
+    background: var(--bg); padding: 10px;
+    border: 1px solid var(--border);
+    text-align: left;
+  }
+  .modal-actions { display: flex; gap: 8px; }
+  .modal-actions button {
+    flex: 1; padding: 11px;
+    font-family: var(--font-mono); font-size: 12px;
+    cursor: pointer; letter-spacing: 0.3px;
+  }
+  .btn-close-modal {
+    background: none; border: 1px solid var(--border); color: var(--text2);
+    transition: all .15s;
+  }
+  .btn-close-modal:hover { color: var(--text); border-color: var(--text); }
+  .btn-print-modal {
+    background: var(--accent); border: none; color: #0f0f0f;
+    font-weight: 600; transition: opacity .15s;
+  }
+  .btn-print-modal:hover { opacity: .85; }
+
+  /* ─── VUE FORMULAIRE ─── */
+  #view-form { display: none; padding: 32px; max-width: 680px; margin: 0 auto; }
+
+  .form-section-title {
+    font-family: var(--font-head); font-size: 11px;
+    font-weight: 600; letter-spacing: 2px;
+    text-transform: uppercase; color: var(--accent);
+    margin-bottom: 14px; margin-top: 28px;
+  }
+  .form-section-title:first-child { margin-top: 0; }
+
+  /* Prévision recap */
+  .prevision-recap {
+    background: var(--surface); border: 1px solid var(--border);
+    border-left: 3px solid var(--accent2);
+    padding: 20px; margin-bottom: 28px;
+  }
+  .prevision-recap h3 {
+    font-family: var(--font-head); font-size: 18px; font-weight: 700;
+    margin-bottom: 12px;
+  }
+  .recap-grid {
+    display: grid; grid-template-columns: 1fr 1fr;
+    gap: 10px;
+  }
+  .recap-item label {
+    display: block; font-size: 10px;
+    color: var(--text2); letter-spacing: 1px;
+    text-transform: uppercase; margin-bottom: 3px;
+  }
+  .recap-item span {
+    font-size: 13px; color: var(--text);
+  }
+
+  /* Form fields */
+  .form-grid {
+    display: grid; grid-template-columns: 1fr 1fr;
+    gap: 14px; margin-bottom: 14px;
+  }
+  @media (max-width: 520px) {
+    .form-grid { grid-template-columns: 1fr; }
+    .recap-grid { grid-template-columns: 1fr; }
+  }
+  .form-field label {
+    display: block; font-size: 11px;
+    color: var(--text2); letter-spacing: 1px;
+    text-transform: uppercase; margin-bottom: 7px;
+  }
+  .form-field input, .form-field textarea {
+    width: 100%; padding: 11px 13px;
+    background: var(--surface); border: 1px solid var(--border);
+    color: var(--text); font-family: var(--font-mono);
+    font-size: 14px; outline: none;
+    transition: border-color .2s;
+    -webkit-appearance: none;
+  }
+  .form-field input:focus, .form-field textarea:focus { border-color: var(--accent); }
+  .form-field input[type=number] { -moz-appearance: textfield; }
+  .form-field textarea { resize: vertical; min-height: 80px; }
+
+  .form-field.span2 { grid-column: 1 / -1; }
+
+  .submit-row {
+    margin-top: 28px; padding-top: 20px;
+    border-top: 1px solid var(--border);
+    display: flex; gap: 12px;
+  }
+  .btn-submit {
+    flex: 1; padding: 15px;
+    background: var(--accent); border: none; color: #0f0f0f;
+    font-family: var(--font-head); font-weight: 700;
+    font-size: 16px; cursor: pointer;
+    transition: opacity .15s; letter-spacing: 0.3px;
+  }
+  .btn-submit:hover { opacity: .85; }
+  .btn-submit:disabled { opacity: .4; cursor: not-allowed; }
+  .btn-back {
+    padding: 15px 20px;
+    border: 1px solid var(--border); background: none;
+    color: var(--text2); font-family: var(--font-mono);
+    font-size: 12px; cursor: pointer; transition: all .15s;
+  }
+  .btn-back:hover { color: var(--text); border-color: var(--text); }
+
+  /* Success message */
+  .success-box {
+    background: rgba(66,245,135,.08);
+    border: 1px solid var(--success);
+    padding: 24px; text-align: center;
+    display: none; margin-top: 24px;
+  }
+  .success-box h3 {
+    font-family: var(--font-head); font-size: 20px;
+    color: var(--success); margin-bottom: 8px;
+  }
+  .success-box p { font-size: 13px; color: var(--text2); }
+
+  .error-box {
+    background: rgba(245,66,66,.08);
+    border: 1px solid var(--danger);
+    padding: 14px; font-size: 12px;
+    color: var(--danger); margin-top: 14px;
+    display: none;
+  }
+
+  /* ─── PRINT ─── */
+  @media print {
+    body { background: white; color: black; }
+    .header, #config-panel, .modal-overlay { display: none !important; }
+    .print-page {
+      page-break-after: always;
+      padding: 20mm;
+      display: flex !important;
+      flex-direction: column;
+      align-items: center;
+    }
+    .print-page h2 { font-size: 20px; margin-bottom: 6px; }
+    .print-page p { font-size: 12px; color: #555; margin-bottom: 16px; }
+  }
+  #print-zone { display: none; }
+  @media print { #print-zone { display: block !important; } #app { display: none !important; } }
+</style>
+</head>
+<body>
+
+<!-- ─── CONFIG PANEL ─── -->
+<div id="config-panel">
+  <div class="config-box">
+    <h1>EXPE <span>DZOE</span></h1>
+    <p class="sub">Configuration de l'accès Grist</p>
+    <div class="field-group">
+      <label>URL du document Grist</label>
+      <input type="text" id="cfg-url" placeholder="https://grist.numerique.gouv.fr/o/docs/..." />
+    </div>
+    <div class="field-group">
+      <label>Clé API</label>
+      <input type="password" id="cfg-key" placeholder="Votre clé API" />
+    </div>
+    <div class="field-group">
+      <label>URL publique de l'app (pour les QR codes)</label>
+      <input type="text" id="cfg-public-url" placeholder="https://monserveur.fr/app.html" />
+      <div style="font-size:10px;color:var(--text2);margin-top:6px;">Laisser vide = liens locaux (QR codes inutilisables en dehors de cet appareil)</div>
+    </div>
+    <button class="btn-primary" onclick="saveConfig()">Connexion →</button>
+    <div id="config-error">Connexion impossible — vérifier l'URL ou la clé API.</div>
+  </div>
+</div>
+
+<!-- ─── APP ─── -->
+<div id="app">
+  <div class="header">
+    <div class="header-left">
+      <div class="logo">EXPE <span>DZOE</span></div>
+      <div class="mode-tabs">
+        <button class="tab active" id="tab-admin" onclick="switchTab('admin')">Prévisions</button>
+        <button class="tab" id="tab-form" onclick="switchTab('form')">Saisie résultats</button>
+      </div>
+    </div>
+    <button class="btn-config" onclick="showConfig()">⚙ Config</button>
+  </div>
+
+  <!-- VUE ADMIN -->
+  <div id="view-admin">
+    <div class="admin-header">
+      <div>
+        <h2>Prévisions d'opérations</h2>
+        <div class="count" id="admin-count">—</div>
+      </div>
+      <button class="btn-refresh" onclick="loadPrevisions()">↻ Actualiser</button>
+    </div>
+    <div class="filter-bar">
+      <input type="text" id="filter-search" placeholder="Rechercher par nom, adresse…" oninput="renderCards()">
+      <select id="filter-unite" onchange="renderCards()">
+        <option value="">Toutes les unités</option>
+      </select>
+    </div>
+    <div id="ops-container">
+      <div class="loading-state"><div class="spinner"></div>Chargement des prévisions…</div>
+    </div>
+  </div>
+
+  <!-- VUE FORMULAIRE (mode terrain sans QR) -->
+  <div id="view-form">
+    <div style="color:var(--text2); font-size:13px; padding: 40px 0; text-align:center">
+      Scannez un QR code ou sélectionnez une prévision depuis l'onglet <strong style="color:var(--text)">Prévisions</strong>.
+    </div>
+  </div>
+</div>
+
+<!-- MODAL QR -->
+<div class="modal-overlay" id="qr-modal" onclick="closeModal(event)">
+  <div class="modal-box">
+    <h3 id="modal-nom">—</h3>
+    <div class="modal-sub" id="modal-sub">—</div>
+    <div id="qr-container"></div>
+    <div class="modal-url" id="modal-url">—</div>
+    <div class="modal-actions">
+      <button class="btn-close-modal" onclick="closeModalDirect()">Fermer</button>
+      <button class="btn-print-modal" onclick="printQR()">🖨 Imprimer</button>
+    </div>
+  </div>
+</div>
+
+<!-- ZONE D'IMPRESSION -->
+<div id="print-zone"></div>
+
+<script>
+// ─── CONFIG ───────────────────────────────────────────────────────────────────
+const DEFAULT_URL = 'https://grist.numerique.gouv.fr/o/docs/emJ42xWuaZE5/EXPE-DZOE';
+const DEFAULT_KEY = '67a218f333c811f2291f5125230797f324251675';
+
+let CONFIG = { url: '', key: '', docId: '' };
+let ALL_PREVISIONS = [];
+let RESULTS_IDS = new Set();
+let CURRENT_PREVISION = null;
+
+function getDocId(url) {
+  // Supporte /doc/ID et /o/docs/ID (format Grist France)
+  const m = url.match(/\/doc\/([a-zA-Z0-9_-]+)/) || url.match(/\/o\/docs\/([a-zA-Z0-9_-]+)/);
+  return m ? m[1] : null;
+}
+
+function apiBase() {
+  return `https://grist.numerique.gouv.fr/api/docs/${CONFIG.docId}`;
+}
+
+async function apiFetch(path, opts = {}) {
+  const res = await fetch(apiBase() + path, {
+    headers: { 'Authorization': `Bearer ${CONFIG.key}`, 'Content-Type': 'application/json' },
+    ...opts
+  });
+  if (!res.ok) throw new Error(`API ${res.status}`);
+  return res.json();
+}
+
+function saveConfig() {
+  const url = document.getElementById('cfg-url').value.trim() || DEFAULT_URL;
+  const key = document.getElementById('cfg-key').value.trim() || DEFAULT_KEY;
+  const publicUrl = document.getElementById('cfg-public-url').value.trim();
+  const docId = getDocId(url);
+  if (!docId) { showError('URL invalide — impossible d\'extraire l\'ID du document.'); return; }
+  CONFIG = { url, key, docId, publicUrl };
+  localStorage.setItem('grist_config', JSON.stringify(CONFIG));
+  initApp();
+}
+
+function showConfig() {
+  document.getElementById('config-panel').style.display = 'flex';
+  document.getElementById('cfg-url').value = CONFIG.url;
+  document.getElementById('cfg-key').value = CONFIG.key;
+  document.getElementById('cfg-public-url').value = CONFIG.publicUrl || '';
+}
+
+function showError(msg) {
+  const el = document.getElementById('config-error');
+  el.textContent = msg; el.style.display = 'block';
+}
+
+// ─── INIT ────────────────────────────────────────────────────────────────────
+window.addEventListener('DOMContentLoaded', () => {
+  // Vérifier si paramètre ?op= dans l'URL (mode terrain)
+  const params = new URLSearchParams(window.location.search);
+  const opId = params.get('op');
+
+  const stored = localStorage.getItem('grist_config');
+  if (stored) {
+    CONFIG = JSON.parse(stored);
+    if (opId) {
+      initApp(opId);
+    } else {
+      initApp();
+    }
+  } else {
+    CONFIG = { url: DEFAULT_URL, key: DEFAULT_KEY, docId: getDocId(DEFAULT_URL), publicUrl: '' };
+    if (opId) {
+      initApp(opId);
+    } else {
+      document.getElementById('config-panel').style.display = 'flex';
+      document.getElementById('cfg-url').value = DEFAULT_URL;
+      document.getElementById('cfg-key').value = DEFAULT_KEY;
+    }
+  }
+});
+
+async function initApp(opId = null) {
+  document.getElementById('config-panel').style.display = 'none';
+  document.getElementById('config-error').style.display = 'none';
+  document.getElementById('app').style.display = 'block';
+
+  if (opId) {
+    // Mode terrain : ouvrir directement le formulaire
+    switchTab('form');
+    await loadSinglePrevision(opId);
+  } else {
+    switchTab('admin');
+    await loadPrevisions();
+  }
+}
+
+// ─── CHARGEMENT DONNÉES ──────────────────────────────────────────────────────
+async function loadPrevisions() {
+  document.getElementById('ops-container').innerHTML =
+    '<div class="loading-state"><div class="spinner"></div>Chargement des prévisions…</div>';
+  try {
+    const [prevData, resData] = await Promise.all([
+      apiFetch('/tables/Table1/records'),
+      apiFetch('/tables/ESSAI_Table1/records')
+    ]);
+
+    ALL_PREVISIONS = prevData.records.map(r => ({ id: r.id, ...r.fields }));
+
+    // IDs des prévisions qui ont déjà un résultat
+    RESULTS_IDS = new Set(resData.records.map(r => r.fields.previsions).filter(Boolean));
+
+    // Peupler le filtre unité
+    const unites = [...new Set(ALL_PREVISIONS.map(p => p.UNITE).filter(Boolean))].sort();
+    const sel = document.getElementById('filter-unite');
+    sel.innerHTML = '<option value="">Toutes les unités</option>';
+    unites.forEach(u => sel.innerHTML += `<option value="${u}">${u}</option>`);
+
+    document.getElementById('admin-count').textContent =
+      `${ALL_PREVISIONS.length} prévision${ALL_PREVISIONS.length > 1 ? 's' : ''}`;
+
+    renderCards();
+  } catch(e) {
+    document.getElementById('ops-container').innerHTML =
+      `<div class="empty-state">Erreur de chargement.<br><small style="color:var(--danger)">${e.message}</small><br><br>
+      <button class="btn-refresh" onclick="loadPrevisions()" style="margin:auto">Réessayer</button></div>`;
+  }
+}
+
+async function loadSinglePrevision(id) {
+  document.getElementById('view-form').innerHTML =
+    '<div class="loading-state"><div class="spinner"></div>Chargement de l\'opération…</div>';
+  try {
+    const data = await apiFetch(`/tables/Table1/records?filter={"id":[${id}]}`);
+    if (!data.records.length) throw new Error('Prévision introuvable');
+    CURRENT_PREVISION = { id: data.records[0].id, ...data.records[0].fields };
+    renderForm();
+  } catch(e) {
+    document.getElementById('view-form').innerHTML =
+      `<div class="empty-state">Opération introuvable.<br><small style="color:var(--danger)">${e.message}</small></div>`;
+  }
+}
+
+// ─── RENDU CARDS ─────────────────────────────────────────────────────────────
+function renderCards() {
+  const search = document.getElementById('filter-search').value.toLowerCase();
+  const unite = document.getElementById('filter-unite').value;
+
+  let filtered = ALL_PREVISIONS.filter(p => {
+    const matchSearch = !search ||
+      (p.NOM || '').toLowerCase().includes(search) ||
+      (p.ADRESSE || '').toLowerCase().includes(search) ||
+      (p.OPERATION || '').toLowerCase().includes(search);
+    const matchUnite = !unite || p.UNITE === unite;
+    return matchSearch && matchUnite;
+  });
+
+  if (!filtered.length) {
+    document.getElementById('ops-container').innerHTML =
+      '<div class="empty-state">Aucune prévision trouvée.</div>';
+    return;
+  }
+
+  const html = filtered.map(p => {
+    const hasDone = RESULTS_IDS.has(p.id);
+    const dateDebut = p.DATE_DEBUT ? formatDate(p.DATE_DEBUT) : '—';
+    const dateFin = p.DATE_FIN ? formatDate(p.DATE_FIN) : '—';
+    const effectifs = p.Effectifs_engages || 0;
+
+    return `
+    <div class="op-card ${hasDone ? 'has-result' : ''}">
+      <div class="op-status ${hasDone ? 'done' : 'pending'}">${hasDone ? '✓ résultat' : 'en attente'}</div>
+      <div class="op-unite">${p.UNITE || '—'} · ${p.OPERATION || '—'}</div>
+      <div class="op-nom">${p.NOM || 'Sans nom'}</div>
+      <div class="op-meta">
+        📍 <span>${p.ADRESSE || '—'}</span><br>
+        📅 <span>${dateDebut}</span> → <span>${dateFin}</span><br>
+        👥 <span>${effectifs} effectif${effectifs > 1 ? 's' : ''}</span>
+      </div>
+      <div class="op-actions">
+        <button class="btn-qr" onclick="showQR(${p.id})">QR Code</button>
+        <button class="btn-print-qr" onclick="openForm(${p.id})" title="Ouvrir le formulaire de saisie">Saisir résultats →</button>
+      </div>
+    </div>`;
+  }).join('');
+
+  document.getElementById('ops-container').innerHTML = `<div class="ops-grid">${html}</div>`;
+}
+
+function formatDate(ts) {
+  if (!ts) return '—';
+  // Grist stocke les dates en secondes depuis epoch
+  const d = new Date(ts * 1000);
+  return d.toLocaleDateString('fr-FR', { day: '2-digit', month: '2-digit', year: 'numeric' });
+}
+
+// ─── QR CODE ────────────────────────────────────────────────────────────────
+function getFormUrl(opId) {
+  const base = CONFIG.publicUrl
+    ? CONFIG.publicUrl.split('?')[0]
+    : window.location.href.split('?')[0];
+  return `${base}?op=${opId}`;
+}
+
+function showQR(opId) {
+  const prev = ALL_PREVISIONS.find(p => p.id === opId);
+  if (!prev) return;
+
+  const url = getFormUrl(opId);
+  document.getElementById('modal-nom').textContent = prev.NOM || `Opération #${opId}`;
+  document.getElementById('modal-sub').textContent = `${prev.UNITE || ''} · ${prev.OPERATION || ''} · ID ${opId}`;
+  document.getElementById('modal-url').textContent = url;
+
+  const container = document.getElementById('qr-container');
+  container.innerHTML = '';
+
+  new QRCode(container, {
+    text: url,
+    width: 200, height: 200,
+    colorDark: '#000000', colorLight: '#ffffff',
+    correctLevel: QRCode.CorrectLevel.M
+  });
+
+  document.getElementById('qr-modal').classList.add('open');
+  document.getElementById('qr-modal')._opId = opId;
+  document.getElementById('qr-modal')._prev = prev;
+}
+
+function closeModal(e) {
+  if (e.target.id === 'qr-modal') closeModalDirect();
+}
+function closeModalDirect() {
+  document.getElementById('qr-modal').classList.remove('open');
+}
+
+function printQR() {
+  const modal = document.getElementById('qr-modal');
+  const prev = modal._prev;
+  const opId = modal._opId;
+  const url = getFormUrl(opId);
+
+  // Créer la page d'impression
+  const qrDiv = document.createElement('div');
+  qrDiv.id = 'print-qr-tmp';
+
+  const printZone = document.getElementById('print-zone');
+  printZone.innerHTML = `
+    <div class="print-page" style="font-family:sans-serif;text-align:center;padding:30mm 20mm">
+      <div style="font-size:22px;font-weight:700;margin-bottom:6px">${prev.NOM || `Opération #${opId}`}</div>
+      <div style="font-size:13px;color:#555;margin-bottom:4px">${prev.UNITE || ''} · ${prev.OPERATION || ''}</div>
+      <div style="font-size:12px;color:#777;margin-bottom:20px">${prev.ADRESSE || ''}</div>
+      <div id="print-qr-inner" style="display:flex;justify-content:center;margin-bottom:16px"></div>
+      <div style="font-size:10px;color:#aaa;word-break:break-all">${url}</div>
+      <div style="margin-top:16px;font-size:13px;color:#333">Scannez ce QR code pour saisir les résultats de l'opération.</div>
+    </div>
+  `;
+
+  new QRCode(document.getElementById('print-qr-inner'), {
+    text: url, width: 200, height: 200,
+    colorDark: '#000000', colorLight: '#ffffff',
+    correctLevel: QRCode.CorrectLevel.M
+  });
+
+  setTimeout(() => window.print(), 300);
+}
+
+// ─── FORMULAIRE DE SAISIE ─────────────────────────────────────────────────────
+function openForm(opId) {
+  const prev = ALL_PREVISIONS.find(p => p.id === opId);
+  if (!prev) return;
+  CURRENT_PREVISION = prev;
+  switchTab('form');
+  renderForm();
+}
+
+function renderForm() {
+  const p = CURRENT_PREVISION;
+  if (!p) return;
+
+  const dateDebut = p.DATE_DEBUT ? formatDate(p.DATE_DEBUT) : '—';
+  const dateFin = p.DATE_FIN ? formatDate(p.DATE_FIN) : '—';
+
+  document.getElementById('view-form').innerHTML = `
+    <div class="form-section-title">Prévision associée</div>
+    <div class="prevision-recap">
+      <h3>${p.NOM || `Opération #${p.id}`}</h3>
+      <div class="recap-grid">
+        <div class="recap-item"><label>Unité</label><span>${p.UNITE || '—'}</span></div>
+        <div class="recap-item"><label>Type opération</label><span>${p.OPERATION || '—'}</span></div>
+        <div class="recap-item"><label>Adresse</label><span>${p.ADRESSE || '—'}</span></div>
+        <div class="recap-item"><label>Dates</label><span>${dateDebut} → ${dateFin}</span></div>
+        <div class="recap-item"><label>Effectifs prévus</label><span>${p.Effectifs_engages || 0}</span></div>
+        <div class="recap-item"><label>Lieu / type contrôle</label><span>${p.Lieu_controle_type || '—'}</span></div>
+      </div>
+    </div>
+
+    <div class="form-section-title">Résultats des contrôles</div>
+    <div class="form-grid">
+      <div class="form-field">
+        <label>VL contrôlés</label>
+        <input type="number" id="r-vl" min="0" value="0">
+      </div>
+      <div class="form-field">
+        <label>PL contrôlés</label>
+        <input type="number" id="r-pl" min="0" value="0">
+      </div>
+      <div class="form-field">
+        <label>Personnes contrôlées</label>
+        <input type="number" id="r-pers" min="0" value="0">
+      </div>
+      <div class="form-field">
+        <label>Contrôles positifs</label>
+        <input type="number" id="r-pos" min="0" value="0">
+      </div>
+    </div>
+
+    <div class="form-section-title">Suites judiciaires et saisies</div>
+    <div class="form-grid">
+      <div class="form-field">
+        <label>Nbre GAV</label>
+        <input type="number" id="r-gav" min="0" value="0">
+      </div>
+      <div class="form-field">
+        <label>Nbre AFD</label>
+        <input type="number" id="r-afd" min="0" value="0">
+      </div>
+      <div class="form-field">
+        <label>Qtité produits (g/unités)</label>
+        <input type="number" id="r-prod" min="0" value="0">
+      </div>
+      <div class="form-field">
+        <label>Effectifs engagés réels</label>
+        <input type="number" id="r-eff" min="0" value="${p.Effectifs_engages || 0}">
+      </div>
+    </div>
+
+    <div class="form-section-title">Compléments</div>
+    <div class="form-grid">
+      <div class="form-field span2">
+        <label>Autres moyens engagés</label>
+        <textarea id="r-autres" placeholder="Hélicoptère, chien, …"></textarea>
+      </div>
+    </div>
+
+    <div class="error-box" id="form-error"></div>
+
+    <div class="submit-row">
+      <button class="btn-back" onclick="switchTab('admin')">← Retour</button>
+      <button class="btn-submit" id="btn-submit" onclick="submitResults()">Enregistrer les résultats →</button>
+    </div>
+
+    <div class="success-box" id="success-box">
+      <h3>✓ Résultats enregistrés</h3>
+      <p>Les résultats ont été associés à la prévision <strong>${p.NOM || '#' + p.id}</strong> dans Grist.</p>
+    </div>
+  `;
+}
+
+async function submitResults() {
+  const p = CURRENT_PREVISION;
+  const btn = document.getElementById('btn-submit');
+  const errBox = document.getElementById('form-error');
+  errBox.style.display = 'none';
+
+  const fields = {
+    UNITE: p.UNITE || '',
+    OPERATION: p.OPERATION || '',
+    NOM: p.NOM || '',
+    DATE_DEBUT: p.DATE_DEBUT || null,
+    DATE_FIN: p.DATE_FIN || null,
+    ADRESSE: p.ADRESSE || '',
+    Effectifs_engages: parseInt(document.getElementById('r-eff').value) || 0,
+    VL_controles: parseInt(document.getElementById('r-vl').value) || 0,
+    PL_controles: parseInt(document.getElementById('r-pl').value) || 0,
+    Personnes_controlees: parseInt(document.getElementById('r-pers').value) || 0,
+    nbre_controles_positif: parseInt(document.getElementById('r-pos').value) || 0,
+    nbre_GAV: parseInt(document.getElementById('r-gav').value) || 0,
+    nbre_AFD: parseInt(document.getElementById('r-afd').value) || 0,
+    qtite_produits: parseInt(document.getElementById('r-prod').value) || 0,
+    Autres_moyens: document.getElementById('r-autres').value.trim(),
+    previsions: p.id
+  };
+
+  btn.disabled = true;
+  btn.textContent = 'Envoi en cours…';
+
+  try {
+    await apiFetch('/tables/ESSAI_Table1/records', {
+      method: 'POST',
+      body: JSON.stringify({ records: [{ fields }] })
+    });
+
+    document.getElementById('success-box').style.display = 'block';
+    btn.style.display = 'none';
+    RESULTS_IDS.add(p.id);
+
+    // Scroll vers le bas
+    document.getElementById('success-box').scrollIntoView({ behavior: 'smooth' });
+
+  } catch(e) {
+    errBox.textContent = `Erreur lors de l'enregistrement : ${e.message}`;
+    errBox.style.display = 'block';
+    btn.disabled = false;
+    btn.textContent = 'Enregistrer les résultats →';
+  }
+}
+
+// ─── NAVIGATION ──────────────────────────────────────────────────────────────
+function switchTab(tab) {
+  document.getElementById('view-admin').style.display = tab === 'admin' ? 'block' : 'none';
+  document.getElementById('view-form').style.display = tab === 'form' ? 'block' : 'none';
+  document.getElementById('tab-admin').classList.toggle('active', tab === 'admin');
+  document.getElementById('tab-form').classList.toggle('active', tab === 'form');
+}
+</script>
+</body>
+</html>
